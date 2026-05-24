@@ -1,0 +1,303 @@
+[
+    {
+        "id": "8c15aa6ade8b36fa",
+        "type": "tab",
+        "label": "Wildfire",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "c4392df579093f76",
+        "type": "mqtt in",
+        "z": "8c15aa6ade8b36fa",
+        "name": "Capteurs Wildfire",
+        "topic": "wildfire/sensors",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "1c615d1d94d9fd60",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 100,
+        "wires": [
+            [
+                "846d543589b64787"
+            ]
+        ]
+    },
+    {
+        "id": "846d543589b64787",
+        "type": "function",
+        "z": "8c15aa6ade8b36fa",
+        "name": "Parser JSON",
+        "func": "// Récupérer les données du capteur\nvar data = msg.payload;\n\n// Préparer le body pour Flask\nmsg.payload = {\n    temperature: data.temperature,\n    humidity: data.humidity,\n    co: data.co,\n    frp: data.frp,\n    confidence: data.confidence,\n    bright_t31: data.bright_t31,\n    temp_ratio: data.temp_ratio\n};\n\n// Garder les infos originales pour plus tard\nmsg.device_id = data.device_id;\nmsg.timestamp = data.timestamp;\nmsg.scenario = data.scenario;\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 200,
+        "wires": [
+            [
+                "d699aee48cdfd04e"
+            ]
+        ]
+    },
+    {
+        "id": "d699aee48cdfd04e",
+        "type": "http request",
+        "z": "8c15aa6ade8b36fa",
+        "name": "Flask API Predict",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://localhost:5000/predict",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [
+            {
+                "keyType": "Content-Type",
+                "keyValue": "",
+                "valueType": "application/json",
+                "valueValue": ""
+            }
+        ],
+        "x": 450,
+        "y": 300,
+        "wires": [
+            [
+                "429a44060e8cc2d6"
+            ]
+        ]
+    },
+    {
+        "id": "429a44060e8cc2d6",
+        "type": "function",
+        "z": "8c15aa6ade8b36fa",
+        "name": "Préparer Réponse",
+        "func": "// Récupérer la réponse de Flask\nvar response = msg.payload;\n\n// Stocker le niveau de risque\nmsg.risk_level = response.risk_level;\nmsg.alert = response.alert;\nmsg.probabilities = response.probabilities;\n\n// Préparer l'affichage debug\nmsg.payload = {\n    timestamp: msg.timestamp,\n    device_id: msg.device_id,\n    risk_level: response.risk_level,\n    alert_color: response.alert.color,\n    alert_message: response.alert.message,\n    probabilities: response.probabilities,\n    input: response.input\n};\n\n// Log dans la console\nnode.log(\"Risque détecté : \" + response.risk_level);\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 420,
+        "wires": [
+            [
+                "48e38c7ad80309e8"
+            ]
+        ]
+    },
+    {
+        "id": "48e38c7ad80309e8",
+        "type": "switch",
+        "z": "8c15aa6ade8b36fa",
+        "name": "Niveau de risque",
+        "property": "risk_level",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "CRITICAL",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "HIGH",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "MEDUIM",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "LOW",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 4,
+        "x": 670,
+        "y": 540,
+        "wires": [
+            [
+                "d4d86114cf032d48",
+                "5b08ecd74c3c1d1b"
+            ],
+            [
+                "eee44b093c0df4d0",
+                "5b08ecd74c3c1d1b"
+            ],
+            [
+                "dbfd878beb9d2329",
+                "5b08ecd74c3c1d1b"
+            ],
+            [
+                "c8b3266820390b02",
+                "5b08ecd74c3c1d1b"
+            ]
+        ]
+    },
+    {
+        "id": "d4d86114cf032d48",
+        "type": "debug",
+        "z": "8c15aa6ade8b36fa",
+        "name": "CRITICAL",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 950,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "eee44b093c0df4d0",
+        "type": "debug",
+        "z": "8c15aa6ade8b36fa",
+        "name": "HIGH",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 930,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "c8b3266820390b02",
+        "type": "debug",
+        "z": "8c15aa6ade8b36fa",
+        "name": "LOW",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 930,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "dbfd878beb9d2329",
+        "type": "debug",
+        "z": "8c15aa6ade8b36fa",
+        "name": "MEDIUM",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 940,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "5b08ecd74c3c1d1b",
+        "type": "function",
+        "z": "8c15aa6ade8b36fa",
+        "name": "Préparer ThingSpeak",
+        "func": "var payload = msg.payload;\n\n// Convertir risk_level en nombre\nvar risk_map = {\"LOW\": 1, \"MEDIUM\": 2, \"HIGH\": 3, \"CRITICAL\": 4};\nvar risk_num = risk_map[payload.risk_level] || 0;\n\nmsg.payload = {\n    api_key:  \"TJIQMU3IIEWJ5AIB\",\n    field1:   payload.input.temperature,\n    field2:   payload.input.humidity,\n    field3:   payload.input.co,\n    field4:   risk_num,\n    field5:   payload.input.frp || 0\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1020,
+        "y": 540,
+        "wires": [
+            [
+                "88f6e70df3ef4947"
+            ]
+        ]
+    },
+    {
+        "id": "88f6e70df3ef4947",
+        "type": "http request",
+        "z": "8c15aa6ade8b36fa",
+        "name": "ThingSpeak",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "https://api.thingspeak.com/update.json",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [
+            {
+                "keyType": "Content-Type",
+                "keyValue": "",
+                "valueType": "application/json",
+                "valueValue": ""
+            }
+        ],
+        "x": 1270,
+        "y": 540,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "1c615d1d94d9fd60",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "localhost",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    }
+]
